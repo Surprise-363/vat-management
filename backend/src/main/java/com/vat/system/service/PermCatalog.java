@@ -34,6 +34,12 @@ public final class PermCatalog {
             new Group("对账与通道", List.of(
                     new Item("vat:recon:view", "对账中心"),
                     new Item("vat:taxbureau:view", "税局通道"))),
+            new Group("数据接入与批处理", List.of(
+                    new Item("vat:source:list", "源事件列表"),
+                    new Item("vat:source:import", "导入源事件"),
+                    new Item("vat:source:transform", "转换源事件"),
+                    new Item("vat:batch:list", "批处理作业列表"),
+                    new Item("vat:batch:run", "运行批处理作业"))),
             new Group("基础配置", List.of(
                     new Item("vat:config:list", "查看配置"),
                     new Item("vat:config:edit", "维护配置"))),

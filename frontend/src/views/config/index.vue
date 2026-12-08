@@ -98,6 +98,10 @@
             </el-table-column>
           </el-table>
         </el-tab-pane>
+
+        <el-tab-pane label="规则与日历" name="advanced">
+          <AdvancedConfig />
+        </el-tab-pane>
       </el-tabs>
     </div>
 
@@ -169,6 +173,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { configApi } from '@/api'
+import AdvancedConfig from './components/AdvancedConfig.vue'
 
 const tab = ref('rates')
 const loading = ref(false)

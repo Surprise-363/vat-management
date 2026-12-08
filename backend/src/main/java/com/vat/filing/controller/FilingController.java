@@ -3,6 +3,7 @@ package com.vat.filing.controller;
 import com.vat.common.PageResult;
 import com.vat.common.R;
 import com.vat.filing.entity.TaxReturn;
+import com.vat.filing.entity.TaxReturnForm;
 import com.vat.filing.service.FilingService;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -67,5 +69,23 @@ public class FilingController {
     @PreAuthorize("hasAuthority('vat:recon:view')")
     public R<Map<String, Object>> recon(@RequestParam String taxPeriod) {
         return R.ok(filingService.reconciliation(taxPeriod));
+    }
+
+    @GetMapping("/returns/{id}/forms")
+    @PreAuthorize("hasAuthority('vat:filing:list')")
+    public R<List<TaxReturnForm>> forms(@PathVariable Long id) {
+        return R.ok(filingService.forms(id));
+    }
+
+    @GetMapping("/returns/{id}/validate")
+    @PreAuthorize("hasAuthority('vat:filing:list')")
+    public R<List<Map<String, Object>>> validate(@PathVariable Long id) {
+        return R.ok(filingService.validateForms(id));
+    }
+
+    @GetMapping("/templates")
+    @PreAuthorize("hasAuthority('vat:filing:list')")
+    public R<List<Map<String, Object>>> templates() {
+        return R.ok(filingService.templates());
     }
 }

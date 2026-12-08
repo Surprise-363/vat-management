@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.vat.common.BizException;
 import com.vat.common.PageResult;
 import com.vat.filing.entity.TaxReturn;
+import com.vat.filing.entity.TaxReturnForm;
 import com.vat.filing.mapper.TaxReturnMapper;
 import com.vat.input.entity.InputInvoice;
 import com.vat.input.entity.InputTransfer;
@@ -18,6 +19,7 @@ import com.vat.output.mapper.SalesInvoiceMapper;
 import com.vat.taxbureau.TaxBureauGateway;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
@@ -41,6 +43,7 @@ public class FilingService {
     private final InputTransferMapper transferMapper;
     private final TaxOrgMapper orgMapper;
     private final TaxBureauGateway taxBureauGateway;
+    private final ReturnEngineService returnEngineService;
 
     public PageResult<TaxReturn> page(long page, long size, String taxPeriod, Integer status) {
         LambdaQueryWrapper<TaxReturn> wrapper = Wrappers.<TaxReturn>lambdaQuery();
@@ -63,6 +66,7 @@ public class FilingService {
         return PageResult.of(result.getRecords(), result.getTotal());
     }
 
+    @Transactional
     public TaxReturn generate(String taxPeriod, Long orgId) {
         if (!StringUtils.hasText(taxPeriod)) {
             throw new BizException("请选择所属税期");
@@ -119,7 +123,29 @@ public class FilingService {
                 .eq(InputTransfer::getTaxPeriod, taxPeriod)
                 .eq(InputTransfer::getStatus, 2)
                 .set(InputTransfer::getStatus, 4));
+        returnEngineService.generateForms(ret);
         return ret;
+    }
+
+    public List<TaxReturnForm> forms(Long id) {
+        TaxReturn ret = require(id);
+        List<TaxReturnForm> forms = returnEngineService.forms(id);
+        if (forms.isEmpty()) {
+            forms = returnEngineService.generateForms(ret);
+        }
+        return forms;
+    }
+
+    public List<Map<String, Object>> validateForms(Long id) {
+        TaxReturn ret = require(id);
+        if (returnEngineService.forms(id).isEmpty()) {
+            returnEngineService.generateForms(ret);
+        }
+        return returnEngineService.validate(id);
+    }
+
+    public List<Map<String, Object>> templates() {
+        return returnEngineService.templates();
     }
 
     public TaxReturn submit(Long id) {

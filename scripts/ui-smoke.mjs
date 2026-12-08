@@ -44,6 +44,8 @@ const pages = [
   { path: '/input/transfers', title: '进项转出', shot: 'transfers' },
   { path: '/filing', title: '申报台账', shot: 'filing' },
   { path: '/recon', title: '对账中心', shot: 'recon' },
+  { path: '/source', title: '数据接入', shot: 'source' },
+  { path: '/batch', title: '批处理中心', shot: 'batch' },
   { path: '/tax-bureau', title: '税局通道', shot: 'taxbureau' },
   { path: '/config', title: '基础配置', shot: 'config' },
   { path: '/system/users', title: '用户管理', shot: 'users' },
@@ -108,7 +110,28 @@ try {
   await page.locator('.el-tabs__item:has-text("税收分类编码")').click()
   await page.waitForTimeout(400)
   await page.screenshot({ path: path.join(shotDir, 'config-codes.png'), fullPage: true })
+  await page.locator('.el-tabs__item:has-text("规则与日历")').click()
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: path.join(shotDir, 'config-advanced.png'), fullPage: true })
   console.log('PASS  配置页签切换')
+
+  await page.goto(`${BASE}/filing`, { waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(900)
+  await page.locator('button:has-text("详情")').first().click()
+  await page.waitForTimeout(900)
+  const detailText = await page.locator('body').innerText()
+  if (!detailText.includes('申报表主表与附表')) throw new Error('申报表详情未加载主表/附表')
+  await page.screenshot({ path: path.join(shotDir, 'filing-forms.png'), fullPage: true })
+  await page.locator('button:has-text("关闭")').last().click()
+  console.log('PASS  申报表主表+附表详情')
+
+  await page.goto(`${BASE}/batch`, { waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(800)
+  await page.locator('button:has-text("运行")').first().click()
+  await page.waitForTimeout(400)
+  if (!(await page.locator('text=运行批处理').count())) throw new Error('批处理运行确认框未打开')
+  await page.locator('button:has-text("取消")').last().click()
+  console.log('PASS  批处理运行确认')
 } catch (e) {
   console.error('FAIL ', e.message)
   await page.screenshot({ path: path.join(shotDir, 'failure.png'), fullPage: true }).catch(() => {})

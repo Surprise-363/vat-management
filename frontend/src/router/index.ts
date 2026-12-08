@@ -94,6 +94,28 @@ const router = createRouter({
           }
         },
         {
+          path: 'source',
+          name: 'SourceIngestion',
+          component: () => import('@/views/source/index.vue'),
+          meta: {
+            title: '数据接入',
+            kicker: 'DATA INGESTION',
+            desc: '核心、理赔、佣金、收付费源事件与开票请求',
+            perm: 'vat:source:list'
+          }
+        },
+        {
+          path: 'batch',
+          name: 'BatchCenter',
+          component: () => import('@/views/batch/index.vue'),
+          meta: {
+            title: '批处理中心',
+            kicker: 'BATCH OPERATIONS',
+            desc: '作业定义、手动触发、Cron 调度与执行日志',
+            perm: 'vat:batch:list'
+          }
+        },
+        {
           path: 'tax-bureau',
           name: 'TaxBureau',
           component: () => import('@/views/taxbureau/index.vue'),

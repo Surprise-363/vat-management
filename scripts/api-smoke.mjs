@@ -258,6 +258,65 @@ async function main() {
     return `${res.data.total} 条`
   })
 
+  await check('数据接入源事件', async () => {
+    const res = await api('/api/source/events?page=1&size=5')
+    if (!Array.isArray(res.data.records)) throw new Error('records 非数组')
+    return `${res.data.total} 条`
+  })
+
+  await check('批处理作业定义', async () => {
+    const res = await api('/api/batch/jobs')
+    if (!Array.isArray(res.data) || res.data.length < 8) throw new Error('作业数量不足')
+    return `${res.data.length} 个作业`
+  })
+
+  await check('批处理手动执行', async () => {
+    const res = await api('/api/batch/jobs/SOURCE_TRANSFORM/run', { method: 'POST', body: { limit: 20 } })
+    if (res.data.status !== 'SUCCESS') throw new Error(res.data.message || res.data.status)
+    return `${res.data.batchNo} · ${res.data.totalCount} 条`
+  })
+
+  await check('税政规则', async () => {
+    const res = await api('/api/config/rules')
+    if (!Array.isArray(res.data) || res.data.length < 5) throw new Error('规则数量不足')
+    return `${res.data.length} 条`
+  })
+
+  await check('映射配置', async () => {
+    const res = await api('/api/config/mappings')
+    if (!Array.isArray(res.data) || res.data.length < 20) throw new Error('映射数量不足')
+    return `${res.data.length} 条`
+  })
+
+  await check('税期日历', async () => {
+    const res = await api('/api/config/calendar')
+    if (!Array.isArray(res.data) || res.data.length < 3) throw new Error('税期数量不足')
+    return `${res.data.length} 个税期`
+  })
+
+  await check('农险税政解析', async () => {
+    const res = await api('/api/config/resolve-policy?insuranceType=' + encodeURIComponent('农险'))
+    if (res.data.exempt !== true) throw new Error('未解析为免税')
+    return `rate=${res.data.taxRate} rule=${res.data.ruleName}`
+  })
+
+  await check('申报表主表+附表', async () => {
+    const list = await api('/api/filing/returns?page=1&size=1')
+    const id = list.data.records?.[0]?.id
+    if (!id) throw new Error('无申报表')
+    const res = await api(`/api/filing/returns/${id}/forms`)
+    if (!Array.isArray(res.data) || res.data.length < 6) throw new Error('表单数量不足')
+    return `${res.data.length} 张`
+  })
+
+  await check('申报表表间勾稽', async () => {
+    const list = await api('/api/filing/returns?page=1&size=1')
+    const id = list.data.records?.[0]?.id
+    const res = await api(`/api/filing/returns/${id}/validate`)
+    if (!Array.isArray(res.data) || res.data.some((c) => c.status !== 'OK')) throw new Error('存在勾稽差异')
+    return `${res.data.length}/${res.data.length} 通过`
+  })
+
   const passed = results.filter(r => r.ok).length
   const failed = results.length - passed
   console.log(`\nRESULT ${passed}/${results.length} passed, ${failed} failed`)

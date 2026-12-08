@@ -207,3 +207,243 @@ CREATE TABLE IF NOT EXISTS integration_log (
     KEY idx_log_key (idempotency_key),
     KEY idx_log_status (status)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '集成调用日志';
+
+CREATE TABLE IF NOT EXISTS src_event (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    source_system VARCHAR(32) NOT NULL,
+    event_type VARCHAR(32) NOT NULL COMMENT 'POLICY_NEW/POLICY_ENDORSE/POLICY_CANCEL/PREMIUM_RECEIPT/CLAIM_PAYMENT/COMMISSION_SETTLEMENT',
+    source_event_id VARCHAR(64) NOT NULL,
+    business_no VARCHAR(64) DEFAULT NULL,
+    policy_no VARCHAR(32) DEFAULT NULL,
+    org_id BIGINT DEFAULT NULL,
+    party_name VARCHAR(128) DEFAULT NULL,
+    product_name VARCHAR(128) DEFAULT NULL,
+    insurance_type VARCHAR(32) DEFAULT NULL,
+    category VARCHAR(32) DEFAULT NULL,
+    amount DECIMAL(16, 2) DEFAULT NULL,
+    tax_rate DECIMAL(8, 4) DEFAULT NULL,
+    tax_amount DECIMAL(16, 2) DEFAULT NULL,
+    event_date DATE DEFAULT NULL,
+    tax_period VARCHAR(7) DEFAULT NULL,
+    payload_json LONGTEXT,
+    batch_no VARCHAR(32) DEFAULT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'RECEIVED' COMMENT 'RECEIVED/TRANSFORMED/ERROR/IGNORED',
+    error_msg VARCHAR(500) DEFAULT NULL,
+    create_time DATETIME DEFAULT NULL,
+    update_time DATETIME DEFAULT NULL,
+    UNIQUE KEY uk_src_event (source_system, source_event_id),
+    KEY idx_src_status (status),
+    KEY idx_src_period (tax_period),
+    KEY idx_src_business (business_no)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '源系统业务事件接入';
+
+CREATE TABLE IF NOT EXISTS invoice_request (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    request_no VARCHAR(32) NOT NULL UNIQUE,
+    request_type VARCHAR(16) NOT NULL COMMENT 'SALES/SALES_RED',
+    source_system VARCHAR(32) DEFAULT NULL,
+    source_event_id VARCHAR(64) DEFAULT NULL,
+    policy_id BIGINT DEFAULT NULL,
+    org_id BIGINT DEFAULT NULL,
+    buyer_name VARCHAR(128) DEFAULT NULL,
+    amount DECIMAL(16, 2) NOT NULL DEFAULT 0,
+    tax_rate DECIMAL(8, 4) NOT NULL DEFAULT 0,
+    tax_amount DECIMAL(16, 2) NOT NULL DEFAULT 0,
+    total_amount DECIMAL(16, 2) NOT NULL DEFAULT 0,
+    tax_period VARCHAR(7) NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/PROCESSING/ISSUED/FAILED/CANCELLED',
+    invoice_id BIGINT DEFAULT NULL,
+    error_msg VARCHAR(500) DEFAULT NULL,
+    retry_count INT NOT NULL DEFAULT 0,
+    create_time DATETIME DEFAULT NULL,
+    update_time DATETIME DEFAULT NULL,
+    KEY idx_req_status (status),
+    KEY idx_req_period (tax_period),
+    KEY idx_req_policy (policy_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '开票请求';
+
+CREATE TABLE IF NOT EXISTS batch_job (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    job_code VARCHAR(64) NOT NULL UNIQUE,
+    job_name VARCHAR(128) NOT NULL,
+    job_group VARCHAR(32) DEFAULT NULL,
+    cron_expr VARCHAR(64) DEFAULT NULL,
+    enabled TINYINT NOT NULL DEFAULT 0,
+    status VARCHAR(16) NOT NULL DEFAULT 'IDLE' COMMENT 'IDLE/RUNNING',
+    last_run_time DATETIME DEFAULT NULL,
+    next_run_time DATETIME DEFAULT NULL,
+    last_result VARCHAR(16) DEFAULT NULL,
+    last_message VARCHAR(500) DEFAULT NULL,
+    params_json VARCHAR(1000) DEFAULT NULL,
+    create_time DATETIME DEFAULT NULL,
+    update_time DATETIME DEFAULT NULL
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '批处理作业定义';
+
+CREATE TABLE IF NOT EXISTS batch_job_instance (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    job_id BIGINT NOT NULL,
+    job_code VARCHAR(64) NOT NULL,
+    batch_no VARCHAR(32) NOT NULL,
+    trigger_type VARCHAR(16) NOT NULL COMMENT 'CRON/MANUAL',
+    status VARCHAR(16) NOT NULL COMMENT 'RUNNING/SUCCESS/FAILED/PARTIAL',
+    start_time DATETIME DEFAULT NULL,
+    end_time DATETIME DEFAULT NULL,
+    duration_ms BIGINT DEFAULT NULL,
+    total_count INT DEFAULT 0,
+    success_count INT DEFAULT 0,
+    fail_count INT DEFAULT 0,
+    message VARCHAR(1000) DEFAULT NULL,
+    params_json VARCHAR(1000) DEFAULT NULL,
+    create_time DATETIME DEFAULT NULL,
+    KEY idx_instance_job (job_code),
+    KEY idx_instance_status (status),
+    KEY idx_instance_time (start_time)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '批处理实例';
+
+CREATE TABLE IF NOT EXISTS batch_step_instance (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    instance_id BIGINT NOT NULL,
+    step_code VARCHAR(64) NOT NULL,
+    step_name VARCHAR(128) DEFAULT NULL,
+    status VARCHAR(16) NOT NULL,
+    read_count INT DEFAULT 0,
+    write_count INT DEFAULT 0,
+    skip_count INT DEFAULT 0,
+    start_time DATETIME DEFAULT NULL,
+    end_time DATETIME DEFAULT NULL,
+    message VARCHAR(1000) DEFAULT NULL,
+    KEY idx_step_instance (instance_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '批处理步骤实例';
+
+CREATE TABLE IF NOT EXISTS tax_form_template (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    form_code VARCHAR(64) NOT NULL,
+    form_name VARCHAR(128) NOT NULL,
+    form_type VARCHAR(16) NOT NULL COMMENT 'MAIN/SCHEDULE',
+    version VARCHAR(32) NOT NULL,
+    effective_from DATE DEFAULT NULL,
+    effective_to DATE DEFAULT NULL,
+    status TINYINT NOT NULL DEFAULT 1,
+    description VARCHAR(500) DEFAULT NULL,
+    create_time DATETIME DEFAULT NULL,
+    update_time DATETIME DEFAULT NULL,
+    UNIQUE KEY uk_form_version (form_code, version)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '申报表模板';
+
+CREATE TABLE IF NOT EXISTS tax_form_line (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    template_id BIGINT NOT NULL,
+    line_code VARCHAR(32) NOT NULL,
+    parent_code VARCHAR(32) DEFAULT NULL,
+    line_name VARCHAR(128) NOT NULL,
+    line_type VARCHAR(16) NOT NULL DEFAULT 'NUMBER',
+    sort_no INT NOT NULL DEFAULT 0,
+    data_source VARCHAR(64) DEFAULT NULL,
+    remark VARCHAR(500) DEFAULT NULL,
+    UNIQUE KEY uk_template_line (template_id, line_code),
+    KEY idx_template_sort (template_id, sort_no)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '申报表模板行';
+
+CREATE TABLE IF NOT EXISTS tax_return_form (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    return_id BIGINT NOT NULL,
+    template_id BIGINT NOT NULL,
+    form_code VARCHAR(64) NOT NULL,
+    form_name VARCHAR(128) NOT NULL,
+    form_type VARCHAR(16) NOT NULL,
+    version VARCHAR(32) DEFAULT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'GENERATED',
+    generated_at DATETIME DEFAULT NULL,
+    data_json LONGTEXT,
+    create_time DATETIME DEFAULT NULL,
+    UNIQUE KEY uk_return_form (return_id, form_code),
+    KEY idx_form_return (return_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '申报表表单实例';
+
+CREATE TABLE IF NOT EXISTS tax_return_form_line (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    form_id BIGINT NOT NULL,
+    line_code VARCHAR(32) NOT NULL,
+    line_name VARCHAR(128) NOT NULL,
+    sort_no INT NOT NULL DEFAULT 0,
+    amount DECIMAL(18, 2) NOT NULL DEFAULT 0,
+    data_source VARCHAR(64) DEFAULT NULL,
+    remark VARCHAR(500) DEFAULT NULL,
+    KEY idx_form_line (form_id, sort_no)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '申报表表单行数据';
+
+CREATE TABLE IF NOT EXISTS cfg_rule (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    rule_code VARCHAR(64) NOT NULL UNIQUE,
+    rule_name VARCHAR(128) NOT NULL,
+    rule_type VARCHAR(32) NOT NULL COMMENT 'EXEMPTION/TAX_OBLIGATION/INPUT_TRANSFER/SURTAX/ALERT',
+    condition_json VARCHAR(2000) DEFAULT NULL,
+    action_json VARCHAR(2000) DEFAULT NULL,
+    priority INT NOT NULL DEFAULT 100,
+    effective_from DATE DEFAULT NULL,
+    effective_to DATE DEFAULT NULL,
+    status TINYINT NOT NULL DEFAULT 1,
+    version VARCHAR(32) DEFAULT NULL,
+    description VARCHAR(500) DEFAULT NULL,
+    create_time DATETIME DEFAULT NULL,
+    update_time DATETIME DEFAULT NULL
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '税政规则';
+
+CREATE TABLE IF NOT EXISTS cfg_mapping (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    mapping_type VARCHAR(32) NOT NULL COMMENT 'PRODUCT_TAX_CODE/EXPENSE_CATEGORY/REASON_RETURN_LINE/ORG_CONSOLIDATION',
+    source_code VARCHAR(64) NOT NULL,
+    source_name VARCHAR(128) DEFAULT NULL,
+    target_code VARCHAR(64) DEFAULT NULL,
+    target_name VARCHAR(128) DEFAULT NULL,
+    rate DECIMAL(8, 4) DEFAULT NULL,
+    priority INT NOT NULL DEFAULT 100,
+    status TINYINT NOT NULL DEFAULT 1,
+    effective_from DATE DEFAULT NULL,
+    effective_to DATE DEFAULT NULL,
+    remark VARCHAR(500) DEFAULT NULL,
+    create_time DATETIME DEFAULT NULL,
+    update_time DATETIME DEFAULT NULL,
+    KEY idx_mapping_type (mapping_type, source_code)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '税务映射';
+
+CREATE TABLE IF NOT EXISTS cfg_tax_calendar (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    tax_period VARCHAR(7) NOT NULL UNIQUE,
+    period_start DATE NOT NULL,
+    period_end DATE NOT NULL,
+    filing_deadline DATE DEFAULT NULL,
+    payment_deadline DATE DEFAULT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'OPEN' COMMENT 'OPEN/CLOSED',
+    remark VARCHAR(500) DEFAULT NULL,
+    create_time DATETIME DEFAULT NULL,
+    update_time DATETIME DEFAULT NULL
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '税期日历';
+
+CREATE TABLE IF NOT EXISTS cfg_channel (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    channel_code VARCHAR(64) NOT NULL UNIQUE,
+    channel_name VARCHAR(128) NOT NULL,
+    channel_type VARCHAR(32) DEFAULT NULL COMMENT 'TAX_BUREAU/INVOICE_PLATFORM',
+    mode VARCHAR(32) DEFAULT NULL COMMENT 'mock/leqi/etax/vendor',
+    endpoint VARCHAR(255) DEFAULT NULL,
+    cert_alias VARCHAR(64) DEFAULT NULL,
+    timeout_ms INT DEFAULT 30000,
+    status TINYINT NOT NULL DEFAULT 1,
+    remark VARCHAR(500) DEFAULT NULL,
+    create_time DATETIME DEFAULT NULL,
+    update_time DATETIME DEFAULT NULL
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '税局/发票通道配置';
+
+CREATE TABLE IF NOT EXISTS cfg_org_consolidation (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    org_id BIGINT NOT NULL UNIQUE,
+    parent_id BIGINT DEFAULT NULL,
+    consolidation_type VARCHAR(16) NOT NULL DEFAULT 'BRANCH' COMMENT 'HQ/BRANCH',
+    prepay_rate DECIMAL(8, 4) DEFAULT 0,
+    share_ratio DECIMAL(8, 4) DEFAULT 0,
+    status TINYINT NOT NULL DEFAULT 1,
+    remark VARCHAR(500) DEFAULT NULL,
+    create_time DATETIME DEFAULT NULL,
+    update_time DATETIME DEFAULT NULL
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '总分机构汇总配置';

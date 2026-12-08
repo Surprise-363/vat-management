@@ -158,6 +158,14 @@ const menu = [
       { title: '对账中心', path: '/recon', icon: 'ScaleToOriginal', perm: 'vat:recon:view' }
     ]
   },
+  {
+    title: '运行管理',
+    icon: 'Cpu',
+    children: [
+      { title: '数据接入', path: '/source', icon: 'Download', perm: 'vat:source:list' },
+      { title: '批处理中心', path: '/batch', icon: 'Operation', perm: 'vat:batch:list' }
+    ]
+  },
   { title: '税局通道', path: '/tax-bureau', icon: 'Connection', perm: 'vat:taxbureau:view' },
   { title: '基础配置', path: '/config', icon: 'Setting', perm: 'vat:config:list' },
   {

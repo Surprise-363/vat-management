@@ -45,6 +45,8 @@ app:
   tax-bureau:
     mode: mock
     seller-name: 示例财产保险股份有限公司
+  batch:
+    scheduler-enabled: ${BATCH_SCHEDULER_ENABLED:true}
 
 logging:
   level:

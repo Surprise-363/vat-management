@@ -122,3 +122,126 @@ INSERT IGNORE INTO integration_log (id, channel, direction, action, source_syste
 (4, 'TAX_BUREAU', 'OUT', 'VERIFY_INVOICE', 'VAT_MANAGEMENT', '2026120002', NULL,
  '{"invoiceNo":"2026120002","totalAmount":9040.00}',
  '{"success":true,"status":"VERIFIED","message":"查验一致（模拟）"}', 'SUCCESS', NULL, DATE_SUB(NOW(), INTERVAL 4 DAY));
+
+UPDATE sys_role
+SET perms = CONCAT(perms, ' vat:source:list vat:source:import vat:source:transform vat:batch:list vat:batch:run')
+WHERE code = 'taxmanager' AND perms NOT LIKE '%vat:source:list%';
+
+UPDATE sys_role
+SET perms = CONCAT(perms, ' vat:source:list vat:source:import vat:source:transform vat:batch:list vat:batch:run')
+WHERE code = 'taxops' AND perms NOT LIKE '%vat:source:list%';
+
+INSERT IGNORE INTO tax_form_template (id, form_code, form_name, form_type, version, effective_from, effective_to, status, description, create_time, update_time) VALUES
+(1, 'VAT_MAIN_2026', '增值税纳税申报表（一般纳税人适用）', 'MAIN', '2026.1', '2026-01-01', NULL, 1, '主表，汇总销售额、销项、进项、转出、留抵与应纳税额', NOW(), NOW()),
+(2, 'VAT_S1_2026', '附列资料（一）本期销售情况明细', 'SCHEDULE', '2026.1', '2026-01-01', NULL, 1, '按税率与免税项目拆分销售额和销项税额', NOW(), NOW()),
+(3, 'VAT_S2_2026', '附列资料（二）本期进项税额明细', 'SCHEDULE', '2026.1', '2026-01-01', NULL, 1, '进项抵扣凭证与进项税额转出明细', NOW(), NOW()),
+(4, 'VAT_S4_2026', '附列资料（四）税额抵减情况表', 'SCHEDULE', '2026.1', '2026-01-01', NULL, 1, '税控设备、预缴税款与加计抵减', NOW(), NOW()),
+(5, 'VAT_EXEMPT_2026', '增值税减免税申报明细表', 'SCHEDULE', '2026.1', '2026-01-01', NULL, 1, '农险、出口货物保险等免税项目', NOW(), NOW()),
+(6, 'VAT_SURTAX_2026', '附加税费申报表', 'SCHEDULE', '2026.1', '2026-01-01', NULL, 1, '城建税、教育费附加、地方教育附加', NOW(), NOW());
+
+INSERT IGNORE INTO tax_form_line (id, template_id, line_code, parent_code, line_name, line_type, sort_no, data_source, remark) VALUES
+(1, 1, 'M01', NULL, '销售额合计', 'NUMBER', 1, 'MAIN_SALES_NET', '按不含税销售额'),
+(2, 1, 'M02', NULL, '销项税额', 'NUMBER', 2, 'MAIN_OUTPUT_TAX', ''),
+(3, 1, 'M03', NULL, '进项税额', 'NUMBER', 3, 'MAIN_INPUT_TAX', ''),
+(4, 1, 'M04', NULL, '进项税额转出', 'NUMBER', 4, 'MAIN_TRANSFER_OUT', ''),
+(5, 1, 'M05', NULL, '上期留抵税额', 'NUMBER', 5, 'MAIN_OPENING_CREDIT', ''),
+(6, 1, 'M06', NULL, '本期可抵扣进项', 'NUMBER', 6, 'MAIN_DEDUCTIBLE_INPUT', ''),
+(7, 1, 'M07', NULL, '本期应纳税额', 'NUMBER', 7, 'MAIN_PAYABLE', ''),
+(8, 1, 'M08', NULL, '附加税费', 'NUMBER', 8, 'MAIN_SURCHARGE', ''),
+(9, 1, 'M09', NULL, '本期应缴合计', 'NUMBER', 9, 'MAIN_TOTAL_PAYABLE', ''),
+(10, 1, 'M10', NULL, '期末留抵税额', 'NUMBER', 10, 'MAIN_CREDIT_FORWARD', ''),
+(11, 2, 'S1_01', NULL, '6%应税服务销售额', 'NUMBER', 1, 'S1_SALES_6_NET', '保险服务'),
+(12, 2, 'S1_02', NULL, '6%销项税额', 'NUMBER', 2, 'S1_SALES_6_TAX', ''),
+(13, 2, 'S1_03', NULL, '免税销售额', 'NUMBER', 3, 'S1_SALES_EXEMPT', '农险、出口货物保险'),
+(14, 2, 'S1_04', NULL, '红字发票销售额', 'NUMBER', 4, 'S1_SALES_RED_NET', '负数'),
+(15, 2, 'S1_05', NULL, '红字发票税额', 'NUMBER', 5, 'S1_SALES_RED_TAX', '负数'),
+(16, 2, 'S1_06', NULL, '销售额合计', 'NUMBER', 6, 'S1_TOTAL_NET', ''),
+(17, 2, 'S1_07', NULL, '销项税额合计', 'NUMBER', 7, 'S1_TOTAL_TAX', ''),
+(18, 3, 'S2_01', NULL, '认证相符增值税专用发票税额', 'NUMBER', 1, 'S2_INPUT_SPECIAL', ''),
+(19, 3, 'S2_02', NULL, '海关缴款书税额', 'NUMBER', 2, 'S2_INPUT_CUSTOMS', ''),
+(20, 3, 'S2_03', NULL, '其他抵扣凭证税额', 'NUMBER', 3, 'S2_INPUT_OTHER', ''),
+(21, 3, 'S2_04', NULL, '进项税额合计', 'NUMBER', 4, 'S2_INPUT_TOTAL', ''),
+(22, 3, 'S2_05', NULL, '免税项目用转出', 'NUMBER', 5, 'S2_TRANSFER_EXEMPT', ''),
+(23, 3, 'S2_06', NULL, '集体福利个人消费转出', 'NUMBER', 6, 'S2_TRANSFER_WELFARE', ''),
+(24, 3, 'S2_07', NULL, '非正常损失转出', 'NUMBER', 7, 'S2_TRANSFER_ABNORMAL', ''),
+(25, 3, 'S2_08', NULL, '简易计税项目用转出', 'NUMBER', 8, 'S2_TRANSFER_SIMPLE', ''),
+(26, 3, 'S2_09', NULL, '其他转出', 'NUMBER', 9, 'S2_TRANSFER_OTHER', ''),
+(27, 3, 'S2_10', NULL, '转出合计', 'NUMBER', 10, 'S2_TRANSFER_TOTAL', ''),
+(28, 4, 'S4_01', NULL, '税控设备抵减', 'NUMBER', 1, 'S4_TAX_DEVICE', ''),
+(29, 4, 'S4_02', NULL, '预缴税款', 'NUMBER', 2, 'S4_PREPAID', ''),
+(30, 4, 'S4_03', NULL, '加计抵减', 'NUMBER', 3, 'S4_ADDITIONAL', ''),
+(31, 4, 'S4_04', NULL, '抵减合计', 'NUMBER', 4, 'S4_TOTAL', ''),
+(32, 5, 'E01', NULL, '农险免税销售额', 'NUMBER', 1, 'E_EXEMPT_AGRI', '种植业、养殖业保险'),
+(33, 5, 'E02', NULL, '出口货物保险免税销售额', 'NUMBER', 2, 'E_EXEMPT_EXPORT', ''),
+(34, 5, 'E03', NULL, '其他免税销售额', 'NUMBER', 3, 'E_EXEMPT_OTHER', ''),
+(35, 5, 'E04', NULL, '免税销售额合计', 'NUMBER', 4, 'E_EXEMPT_TOTAL', ''),
+(36, 6, 'T01', NULL, '计税依据', 'NUMBER', 1, 'T_SURTAX_BASE', '本期应纳税额'),
+(37, 6, 'T02', NULL, '城市维护建设税（7%）', 'NUMBER', 2, 'T_CITY_TAX', ''),
+(38, 6, 'T03', NULL, '教育费附加（3%）', 'NUMBER', 3, 'T_EDU_SURCHARGE', ''),
+(39, 6, 'T04', NULL, '地方教育附加（2%）', 'NUMBER', 4, 'T_LOCAL_EDU', ''),
+(40, 6, 'T05', NULL, '附加税费合计', 'NUMBER', 5, 'T_SURTAX_TOTAL', '');
+
+INSERT IGNORE INTO cfg_rule (id, rule_code, rule_name, rule_type, condition_json, action_json, priority, effective_from, effective_to, status, version, description, create_time, update_time) VALUES
+(1, 'EXEMPT_AGRI', '农险免税规则', 'EXEMPTION', '{"insuranceType":"农险"}', '{"exempt":true,"taxCode":"0000000","reason":"农业保险免征增值税"}', 10, '2026-01-01', NULL, 1, '2026.1', '种植业、养殖业保险免税', NOW(), NOW()),
+(2, 'EXEMPT_EXPORT', '出口货物保险免税规则', 'EXEMPTION', '{"insuranceType":"出口险"}', '{"exempt":true,"taxCode":"0000000","reason":"为出口货物提供的保险服务免征增值税"}', 10, '2026-01-01', NULL, 1, '2026.1', '出口货物运输保险免税', NOW(), NOW()),
+(3, 'TAX_OBLIGATION_PREMIUM', '保费收入纳税义务时点', 'TAX_OBLIGATION', '{"bizType":"PREMIUM"}', '{"timing":"收到保费或先开具发票"}', 100, '2026-01-01', NULL, 1, '2026.1', '保险服务纳税义务时点', NOW(), NOW()),
+(4, 'INPUT_TRANSFER_UNDIVIDED', '无法划分进项按免税销售额占比', 'INPUT_TRANSFER', '{"source":"PAYMENT"}', '{"formula":"undividedInputTax*exemptSales/totalSales"}', 100, '2026-01-01', NULL, 1, '2026.1', '收付费系统比例转出规则', NOW(), NOW()),
+(5, 'SURTAX_RATE', '附加税费率', 'SURTAX', '{"region":"市区"}', '{"city":0.07,"edu":0.03,"localEdu":0.02}', 100, '2026-01-01', NULL, 1, '2026.1', '城建税与教育费附加', NOW(), NOW());
+
+INSERT IGNORE INTO cfg_mapping (id, mapping_type, source_code, source_name, target_code, target_name, rate, priority, status, effective_from, effective_to, remark, create_time, update_time) VALUES
+(1, 'PRODUCT_TAX_CODE', '车险', '商业车险', '3060101', '保险服务', 0.0600, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(2, 'PRODUCT_TAX_CODE', '企财险', '企业财产险', '3060101', '保险服务', 0.0600, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(3, 'PRODUCT_TAX_CODE', '责任险', '责任保险', '3060101', '保险服务', 0.0600, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(4, 'PRODUCT_TAX_CODE', '货运险', '货物运输险', '3060101', '保险服务', 0.0600, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(5, 'PRODUCT_TAX_CODE', '农险', '农业保险', '0000000', '免税项目', 0.0000, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(6, 'PRODUCT_TAX_CODE', '出口险', '出口货物保险', '0000000', '免税项目', 0.0000, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(7, 'EXPENSE_CATEGORY', '手续费佣金', '保险代理手续费', '3060201', '保险代理服务', 0.0600, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(8, 'EXPENSE_CATEGORY', '车险维修', '车辆维修', '1040101', '修理修配劳务', 0.1300, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(9, 'EXPENSE_CATEGORY', '救援服务', '道路救援', '3040401', '救援服务', 0.0600, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(10, 'EXPENSE_CATEGORY', '公估费', '保险公估', '3040601', '公估咨询服务', 0.0600, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(11, 'EXPENSE_CATEGORY', '房租', '办公场地租赁', '3040301', '不动产经营租赁', 0.0900, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(12, 'EXPENSE_CATEGORY', 'IT服务', '信息技术服务', '3040201', '信息技术服务', 0.0600, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(13, 'EXPENSE_CATEGORY', '广告费', '广告服务', '3040302', '广告服务', 0.0600, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(14, 'EXPENSE_CATEGORY', '咨询费', '咨询服务', '3040303', '咨询服务', 0.0600, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(15, 'EXPENSE_CATEGORY', '运输费', '货物运输', '3010101', '交通运输服务', 0.0900, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(16, 'REASON_RETURN_LINE', 'EXEMPT_PROJECT', '免税项目用', 'S2_05', '免税项目用转出', NULL, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(17, 'REASON_RETURN_LINE', 'COLLECTIVE_WELFARE', '集体福利', 'S2_06', '集体福利个人消费转出', NULL, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(18, 'REASON_RETURN_LINE', 'PERSONAL_CONSUMPTION', '个人消费', 'S2_06', '集体福利个人消费转出', NULL, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(19, 'REASON_RETURN_LINE', 'ABNORMAL_LOSS', '非正常损失', 'S2_07', '非正常损失转出', NULL, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(20, 'REASON_RETURN_LINE', 'SIMPLE_TAX', '简易计税项目用', 'S2_08', '简易计税项目用转出', NULL, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(21, 'REASON_RETURN_LINE', 'OTHER', '其他', 'S2_09', '其他转出', NULL, 10, 1, '2026-01-01', NULL, '', NOW(), NOW()),
+(22, 'REASON_RETURN_LINE', 'UNDIVIDED_EXEMPT', '免税项目无法划分', 'S2_05', '免税项目用转出', NULL, 10, 1, '2026-01-01', NULL, '', NOW(), NOW());
+
+INSERT INTO cfg_tax_calendar (tax_period, period_start, period_end, filing_deadline, payment_deadline, status, remark, create_time, update_time) VALUES
+(DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 2 MONTH), '%Y-%m'), DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 2 MONTH), '%Y-%m-01'), LAST_DAY(DATE_SUB(CURDATE(), INTERVAL 2 MONTH)), DATE_ADD(LAST_DAY(DATE_SUB(CURDATE(), INTERVAL 2 MONTH)), INTERVAL 15 DAY), DATE_ADD(LAST_DAY(DATE_SUB(CURDATE(), INTERVAL 2 MONTH)), INTERVAL 15 DAY), 'CLOSED', '历史税期', NOW(), NOW()),
+(DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m'), DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m-01'), LAST_DAY(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)), DATE_ADD(LAST_DAY(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)), INTERVAL 15 DAY), DATE_ADD(LAST_DAY(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)), INTERVAL 15 DAY), 'CLOSED', '已申报税期', NOW(), NOW()),
+(DATE_FORMAT(CURDATE(), '%Y-%m'), DATE_FORMAT(CURDATE(), '%Y-%m-01'), LAST_DAY(CURDATE()), DATE_ADD(LAST_DAY(CURDATE()), INTERVAL 15 DAY), DATE_ADD(LAST_DAY(CURDATE()), INTERVAL 15 DAY), 'OPEN', '当前开放税期', NOW(), NOW())
+ON DUPLICATE KEY UPDATE period_start = VALUES(period_start), period_end = VALUES(period_end),
+    filing_deadline = VALUES(filing_deadline), payment_deadline = VALUES(payment_deadline),
+    status = VALUES(status), remark = VALUES(remark), update_time = NOW();
+
+INSERT IGNORE INTO cfg_channel (id, channel_code, channel_name, channel_type, mode, endpoint, cert_alias, timeout_ms, status, remark, create_time, update_time) VALUES
+(1, 'TAX_BUREAU_MOCK', 'Mock 税局通道', 'TAX_BUREAU', 'mock', '', 'demo', 30000, 1, '联调用模拟通道', NOW(), NOW()),
+(2, 'LEQI', '乐企直连', 'INVOICE_PLATFORM', 'leqi', 'https://open.leqi.example', 'prod', 30000, 0, '生产接入需乐企准入', NOW(), NOW()),
+(3, 'ETAX', '电子税务局', 'TAX_BUREAU', 'etax', '', 'prod', 30000, 0, '按省份接入', NOW(), NOW());
+
+INSERT IGNORE INTO cfg_org_consolidation (id, org_id, parent_id, consolidation_type, prepay_rate, share_ratio, status, remark, create_time, update_time) VALUES
+(1, 1, NULL, 'HQ', 0.0000, 1.0000, 1, '总公司汇总纳税', NOW(), NOW()),
+(2, 2, 1, 'BRANCH', 0.0100, 0.3000, 1, '上海分公司就地预缴', NOW(), NOW()),
+(3, 3, 1, 'BRANCH', 0.0100, 0.3000, 1, '广东分公司就地预缴', NOW(), NOW());
+
+INSERT IGNORE INTO batch_job (id, job_code, job_name, job_group, cron_expr, enabled, status, last_run_time, next_run_time, last_result, last_message, params_json, create_time, update_time) VALUES
+(1, 'SOURCE_TRANSFORM', '源系统事件转换', '数据接入', '0 */5 * * * *', 0, 'IDLE', NULL, NULL, NULL, '将 src_event 转换为保单、进项发票或开票请求', '{}', NOW(), NOW()),
+(2, 'INVOICE_ISSUE', '待开票请求批量开具', '销项', '0 */10 * * * *', 0, 'IDLE', NULL, NULL, NULL, '处理 invoice_request 中的待开票请求', '{}', NOW(), NOW()),
+(3, 'INPUT_VERIFY', '进项发票批量查验', '进项', '0 */15 * * * *', 0, 'IDLE', NULL, NULL, NULL, '批量查验未查验进项发票', '{}', NOW(), NOW()),
+(4, 'INPUT_CERTIFY', '进项发票批量认证', '进项', '0 */20 * * * *', 0, 'IDLE', NULL, NULL, NULL, '批量认证已查验进项发票', '{}', NOW(), NOW()),
+(5, 'TRANSFER_VALIDATE', '进项转出批量校验', '进项', '0 */30 * * * *', 0, 'IDLE', NULL, NULL, NULL, '校验已接收转出记录', '{}', NOW(), NOW()),
+(6, 'RETURN_GENERATE', '申报表生成', '申报', '0 0 2 1 * *', 0, 'IDLE', NULL, NULL, NULL, '按税期生成主表与附表', '{"taxPeriod":""}', NOW(), NOW()),
+(7, 'RECON', '申报对账扫描', '对账', '0 0 3 * * *', 0, 'IDLE', NULL, NULL, NULL, '执行销项/进项/转出/申报表勾稽', '{"taxPeriod":""}', NOW(), NOW()),
+(8, 'ARCHIVE', '数据归档扫描', '运行管理', '0 0 4 1 * *', 0, 'IDLE', NULL, NULL, NULL, '扫描可归档发票与申报表', '{}', NOW(), NOW());
+
+INSERT IGNORE INTO src_event (id, source_system, event_type, source_event_id, business_no, policy_no, org_id, party_name, product_name, insurance_type, category, amount, tax_rate, tax_amount, event_date, tax_period, payload_json, batch_no, status, error_msg, create_time, update_time) VALUES
+(1, 'CORE', 'POLICY_NEW', 'CORE-202612-101', 'P202612101', 'P202612101', 1, '星海智能制造有限公司', '企业财产一切险', '企财险', NULL, 52000.00, 0.0600, 2943.40, DATE_SUB(CURDATE(), INTERVAL 1 DAY), DATE_FORMAT(CURDATE(), '%Y-%m'), '{"source":"core","scene":"new-policy"}', NULL, 'RECEIVED', NULL, NOW(), NOW()),
+(2, 'PAYMENT', 'PREMIUM_RECEIPT', 'PAY-202612-101', 'REC202612101', 'P202612006', 3, '蓝湾生物医药股份有限公司', '货物运输险', '货运险', NULL, 8000.00, 0.0600, 452.83, DATE_SUB(CURDATE(), INTERVAL 1 DAY), DATE_FORMAT(CURDATE(), '%Y-%m'), '{"source":"payment","scene":"premium-receipt"}', NULL, 'RECEIVED', NULL, NOW(), NOW()),
+(3, 'CLAIMS', 'CLAIM_PAYMENT', 'CLAIM-202612-101', 'CLM202612101', NULL, 2, '安驰汽车维修有限公司', NULL, NULL, '车险维修', 6000.00, 0.1300, 780.00, DATE_SUB(CURDATE(), INTERVAL 2 DAY), DATE_FORMAT(CURDATE(), '%Y-%m'), '{"source":"claims","scene":"claim-payment"}', NULL, 'RECEIVED', NULL, NOW(), NOW()),
+(4, 'COMMISSION', 'COMMISSION_SETTLEMENT', 'COMM-202612-101', 'COM202612101', NULL, 1, '华信保险代理有限公司', NULL, NULL, '手续费佣金', 12000.00, 0.0600, 720.00, DATE_SUB(CURDATE(), INTERVAL 2 DAY), DATE_FORMAT(CURDATE(), '%Y-%m'), '{"source":"commission","scene":"commission-settlement"}', NULL, 'RECEIVED', NULL, NOW(), NOW());

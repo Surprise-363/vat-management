@@ -30,7 +30,37 @@ export const configApi = {
   orgs: () => service.get('/config/orgs'),
   saveRate: (id: number | null, data: any) => id ? service.put(`/config/rates/${id}`, data) : service.post('/config/rates', data),
   saveCode: (id: number | null, data: any) => id ? service.put(`/config/codes/${id}`, data) : service.post('/config/codes', data),
-  saveOrg: (id: number | null, data: any) => id ? service.put(`/config/orgs/${id}`, data) : service.post('/config/orgs', data)
+  saveOrg: (id: number | null, data: any) => id ? service.put(`/config/orgs/${id}`, data) : service.post('/config/orgs', data),
+  rules: () => service.get('/config/rules'),
+  saveRule: (id: number | null, data: any) => id ? service.put(`/config/rules/${id}`, data) : service.post('/config/rules', data),
+  mappings: (type?: string) => service.get('/config/mappings', { params: { type } }),
+  saveMapping: (id: number | null, data: any) => id ? service.put(`/config/mappings/${id}`, data) : service.post('/config/mappings', data),
+  calendar: () => service.get('/config/calendar'),
+  saveCalendar: (id: number | null, data: any) => id ? service.put(`/config/calendar/${id}`, data) : service.post('/config/calendar', data),
+  channels: () => service.get('/config/channels'),
+  saveChannel: (id: number | null, data: any) => id ? service.put(`/config/channels/${id}`, data) : service.post('/config/channels', data),
+  consolidation: () => service.get('/config/consolidation'),
+  saveConsolidation: (id: number | null, data: any) => id ? service.put(`/config/consolidation/${id}`, data) : service.post('/config/consolidation', data),
+  resolvePolicy: (params: any) => service.get('/config/resolve-policy', { params })
+}
+
+export const sourceApi = {
+  events: (params: any) => service.get('/source/events', { params }),
+  importEvents: (data: any) => service.post('/source/events/import', data),
+  simulate: () => service.post('/source/events/simulate'),
+  retryEvent: (id: number) => service.post(`/source/events/${id}/retry`),
+  transform: (limit = 100) => service.post('/source/transform', null, { params: { limit } }),
+  requests: (params: any) => service.get('/source/requests', { params }),
+  processRequests: (limit = 50) => service.post('/source/requests/process', null, { params: { limit } }),
+  retryRequest: (id: number) => service.post(`/source/requests/${id}/retry`)
+}
+
+export const batchApi = {
+  jobs: () => service.get('/batch/jobs'),
+  run: (code: string, params?: any) => service.post(`/batch/jobs/${code}/run`, params || {}),
+  toggle: (id: number, enabled: number) => service.post(`/batch/jobs/${id}/toggle`, { enabled }),
+  instances: (params: any) => service.get('/batch/instances', { params }),
+  instance: (id: number) => service.get(`/batch/instances/${id}`)
 }
 
 export const outputApi = {
@@ -65,7 +95,10 @@ export const filingApi = {
   submit: (id: number) => service.post(`/filing/returns/${id}/submit`),
   pay: (id: number) => service.post(`/filing/returns/${id}/pay`),
   detail: (id: number) => service.get(`/filing/returns/${id}`),
-  recon: (taxPeriod: string) => service.get('/filing/recon', { params: { taxPeriod } })
+  recon: (taxPeriod: string) => service.get('/filing/recon', { params: { taxPeriod } }),
+  forms: (id: number) => service.get(`/filing/returns/${id}/forms`),
+  validate: (id: number) => service.get(`/filing/returns/${id}/validate`),
+  templates: () => service.get('/filing/templates')
 }
 
 export const taxBureauApi = {

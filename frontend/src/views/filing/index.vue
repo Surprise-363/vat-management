@@ -64,7 +64,7 @@
       </div>
     </div>
 
-    <el-dialog v-model="detailVisible" title="申报表详情" width="760px" destroy-on-close>
+    <el-dialog v-model="detailVisible" title="申报表详情" width="980px" destroy-on-close>
       <div v-if="detail" class="return-sheet">
         <div class="sheet-head">
           <div>
@@ -90,6 +90,7 @@
           <div><span>缴款时间</span><strong>{{ dt(detail.paidAt) }}</strong></div>
           <div><span>完税凭证</span><strong class="mono">{{ detail.voucherNo || '—' }}</strong></div>
         </div>
+        <ReturnForms :key="detail.id + '-' + detail.status" :return-id="detail.id" />
       </div>
       <template #footer><el-button @click="detailVisible = false">关闭</el-button></template>
     </el-dialog>
@@ -101,6 +102,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { filingApi } from '@/api'
 import { dt, money } from '@/utils/format'
+import ReturnForms from './components/ReturnForms.vue'
 
 const loading = ref(false)
 const generating = ref(false)
