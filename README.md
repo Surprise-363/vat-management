@@ -20,6 +20,17 @@
 | 基础配置 | 税率、税码、纳税主体、税政规则、业务映射、税期日历、通道、总分机构汇总 |
 | 系统管理 | 用户、角色、菜单/按钮级 RBAC |
 
+## AI-native 开发文档
+
+本项目按 AI-native 开发方式交付：Agent 完成设计、编码、构建、API/UI 验证与提交，人工负责需求、范围和验收。过程文档已落盘：
+
+- [AGENTS.md](AGENTS.md)：后续 AI/人协作入口、命令、约定、生产注意
+- [docs/AI_NATIVE.md](docs/AI_NATIVE.md)：AI-native 开发闭环、工具链、人工介入点
+- [docs/spec/P0.md](docs/spec/P0.md)：P0 范围、场景、验收标准
+- [docs/adr/](docs/adr/)：税局 Mock、staging+批处理、申报模板、规则配置等关键决策
+- [docs/tasks/P0.md](docs/tasks/P0.md)：任务清单与 P1 后续
+- [docs/verification.md](docs/verification.md)：28 项 API、20 项浏览器巡检、金额勾稽与截图
+
 ## 核心业务规则
 
 - **保费价税分离**：含税保费按 `不含税金额 = 保费 ÷ (1 + 税率)` 计算，税额取差额，保留 2 位小数。

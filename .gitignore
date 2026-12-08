@@ -12,6 +12,7 @@ db-config.cmd
 
 # logs
 *.log
+*.err
 backend-run.log
 frontend-run.log
 
