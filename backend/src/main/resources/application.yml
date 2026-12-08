@@ -1,0 +1,52 @@
+server:
+  port: ${SERVER_PORT:8083}
+
+spring:
+  application:
+    name: vat-management
+  datasource:
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:vat_management}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema.sql
+      data-locations: classpath:db/data.sql
+      encoding: UTF-8
+  jackson:
+    time-zone: Asia/Shanghai
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    banner: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:VatManagementJwtSecretKey2026-MakeItLongEnough-ForHS256-8c1e5a9d3b7f2e4a}
+    access-minutes: 720
+    refresh-days: 7
+  cors-origins: http://localhost:5175,http://127.0.0.1:5175,http://localhost:4175
+  integration:
+    key: ${INTEGRATION_KEY:vat-demo-key}
+  tax-bureau:
+    mode: mock
+    seller-name: 示例财产保险股份有限公司
+
+logging:
+  level:
+    com.vat: info
+    org.springframework.jdbc.datasource.init: warn

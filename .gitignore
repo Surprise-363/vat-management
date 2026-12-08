@@ -1,0 +1,26 @@
+# build outputs
+backend/target/
+frontend/node_modules/
+frontend/dist/
+*.class
+
+# local config / secrets
+db-config.cmd
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+backend-run.log
+frontend-run.log
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# temporary test output
+docs/screenshots/failure.png
